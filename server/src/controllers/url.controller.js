@@ -1,0 +1,117 @@
+import generateCode from "../utils/generateCode.js"
+import urlModel from "../models/urlmodel.js";
+import validateUrl from "../utils/validateUrl.js";
+import mongoose from "mongoose";
+
+/**
+ * @route   POST /api/url
+ * @desc    Create a short URL
+ */
+
+export const createShortUrl = async (req, res) =>{
+
+    try{
+        const { url } = req.body
+
+        const result = validateUrl(url)
+
+        if(!result.valid){
+            return res.status(400).json({
+                error: result.reason
+            })
+        }
+
+        const code = generateCode()
+
+        const newUrl = await urlModel.create({
+            originalUrl: result.url,
+            shortCode: code
+        })
+
+        return res.status(201).json({
+            message:'URL shortened successfully',
+            data:{
+                originalUrl: newUrl.originalUrl,
+                shortCode: newUrl.shortCode
+            }
+        })
+    } 
+    catch(err){
+        console.log(err)
+        return res.status(500).json({ error: 'Internal server error'})
+    }
+
+}
+
+/**
+ * @route   GET /api/url
+ * @desc    Get all shortened URLs (newest first)
+ */
+export const getAllUrls = async (req, res) => {
+    try {
+        const urls = await urlModel.find().sort({ createdAt: -1 })
+
+        return res.status(200).json({
+            message: 'URLs fetched successfully',
+            data: { urls }
+        })
+    } catch (err) {
+        console.error(err)
+        return res.status(500).json({ error: 'Failed to fetch URLs' })
+    }
+}
+
+/**
+ * @route   DELETE /api/url/:id
+ * @desc    Delete a URL by its MongoDB _id
+ */
+export const deleteUrl = async (req, res) => {
+    try {
+        const { id } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'Invalid URL id' })
+        }
+
+        const url = await urlModel.findByIdAndDelete(id)
+
+        if (!url) {
+            return res.status(404).json({ message: 'URL not found' })
+        }
+
+        return res.status(200).json({
+            message: 'URL deleted successfully'
+        })
+    } catch (err) {
+        console.error(err)
+        return res.status(500).json({ error: 'Failed to delete URL' })
+    }
+}
+
+/**
+ * Redirect handler: finds the URL by short code, increments its click
+ * count, and redirects to the original URL.
+ *
+ * Mounted at the ROOT in app.js (not under /api/url) so short links look
+ * like http://localhost:3000/<code>
+ */
+export const redirectToOriginal = async (req, res) => {
+    try {
+        const { code } = req.params
+
+        const url = await urlModel.findOneAndUpdate(
+            { shortCode: code },
+            { $inc: { clicks: 1 } }
+        )
+
+        if (!url) {
+            return res.status(404).json({ message: 'No url found by this code' })
+        }
+
+        return res.redirect(url.originalUrl)
+    } catch (err) {
+        console.error(err)
+        return res.status(500).json({ error: 'Failed to redirect' })
+    }
+}
+

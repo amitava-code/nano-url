@@ -1,5 +1,6 @@
 import express from 'express'
-import urlRoutes, { redirectToOriginal } from './routes/url.routes.js'
+import urlRoutes from './routes/url.routes.js'
+import { redirectToOriginal } from './controllers/url.controller.js'
 
 const app = express()
 
