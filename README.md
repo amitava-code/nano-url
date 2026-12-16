@@ -1,3 +1,7 @@
+## 📸 Application Preview
+
+![Nano-URL Preview](./client/public/preview.png)
+
 # :) shrtn
 
 > Paste a long link. Get a short one. Watch the click counter climb.
