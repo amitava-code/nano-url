@@ -23,6 +23,18 @@ export const createShortUrl = async (req, res) =>{
             })
         }
 
+      const existing = await urlModel.findOne({ originalUrl: result.url})
+
+      if(existing){
+        return res.status(200).json({
+            message:'Url already shortened',
+            data:{
+                originalUrl: existing.originalUrl,
+                shortCode: existing.shortCode
+            }
+        })
+      }
+
         let newUrl = null
 
         for(let i=0; i< MAX_CODE_ATTEMPTS; i++){

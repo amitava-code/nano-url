@@ -6,7 +6,7 @@ const createRateLimiter = ({ windowMs, limit, message}) =>
     rateLimit({
         windowMs,
         limit,
-        standardHeaders : 'dreaft-7',
+        standardHeaders : 'draft-7',
         legacyHeaders: false,
 
 
