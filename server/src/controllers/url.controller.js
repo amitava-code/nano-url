@@ -8,6 +8,8 @@ import mongoose from "mongoose";
  * @desc    Create a short URL
  */
 
+const MAX_CODE_ATTEMPTS = 5
+
 export const createShortUrl = async (req, res) =>{
 
     try{
@@ -21,12 +23,27 @@ export const createShortUrl = async (req, res) =>{
             })
         }
 
-        const code = generateCode()
+        let newUrl = null
 
-        const newUrl = await urlModel.create({
-            originalUrl: result.url,
-            shortCode: code
-        })
+        for(let i=0; i< MAX_CODE_ATTEMPTS; i++){
+            try{
+                newUrl = await urlModel.create({
+                    originalUrl: result.url,
+                    shortCode: generateCode()
+                })
+                break
+            }catch(err){
+                if(err.code === 11000) continue
+                throw err
+            }
+        }
+
+        if(!newUrl){
+            return res.status(503).json({
+                error:'Could not generate a short code , please try again'
+            })
+        }
+
 
         return res.status(201).json({
             message:'URL shortened successfully',
