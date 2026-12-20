@@ -20,6 +20,8 @@ const urlSchema = new mongoose.Schema({
     timestamps: true
 })
 
+urlSchema.index({ createdAt:1 }, { expireAfterSeconds: 60 * 60 * 24})
+
 const urlModel = mongoose.model('url', urlSchema)
 
 export default urlModel

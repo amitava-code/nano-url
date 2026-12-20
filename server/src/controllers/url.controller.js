@@ -9,6 +9,7 @@ import mongoose from "mongoose";
  */
 
 const MAX_CODE_ATTEMPTS = 5
+const LINK_LIFETIME_SECONDS = 60 * 60 * 24
 
 export const createShortUrl = async (req, res) =>{
 
@@ -128,12 +129,22 @@ export const redirectToOriginal = async (req, res) => {
     try {
         const { code } = req.params
 
+        const cutoff = new Date(Date.now() - LINK_LIFETIME_SECONDS * 1000)
+
         const url = await urlModel.findOneAndUpdate(
-            { shortCode: code },
+            { shortCode: code, createdAt: { $gt: cutoff} },
             { $inc: { clicks: 1 } }
         )
 
         if (!url) {
+
+            const expired = await urlModel.exists({ shortCode: code})
+            
+            if(expired){
+                return res.status(410).json({
+                    error:' This link has expired'
+                })
+            }
             return res.status(404).json({ message: 'No url found by this code' })
         }
 
